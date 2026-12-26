@@ -125,11 +125,11 @@ Each entry below is sized to be expanded into a user-spec.
   per-worker connection) + a single serial **forcer** issuing a synchronous `CHECKPOINT` on a rows-based
   `--dirty-pct` trigger; cadence set by the forcer, **not** `max_wal_size` (kept separate from `wal-flood` per
   ADR-003-2, ADR-006-1). Panel: `dirtied=<bytes> checkpoints=<N> (<M>/min) flush=<T> elapsed=<Z>`.
-  CHECKPOINT-privilege precondition (superuser or `pg_checkpoint`, honest startup fail; **not** managed
-  PostgreSQL). Honest contract: degradation, not death — the sawtooth is observed externally
-  (pgcenter/iostat), never in noisia's log. Verified by unit + testcontainers integration (`checkpoints_req`
-  growth, scattered UPDATEs, privilege gate fails fast under a non-superuser role, jobs honored, cleanup);
-  real sawtooth is a manual stand demo, not CI.
+  CHECKPOINT-privilege precondition (superuser or `pg_checkpoint`, honest startup fail; on managed
+  PostgreSQL only where the provider grants `pg_checkpoint`, e.g. RDS). Honest contract: degradation, not
+  death — the sawtooth is observed externally (pgcenter/iostat), never in noisia's log. Verified by unit +
+  testcontainers integration (`checkpoints_req` growth, scattered UPDATEs, privilege gate fails fast under a
+  non-superuser role, jobs honored, cleanup); real sawtooth is a manual stand demo, not CI.
 
 ---
 

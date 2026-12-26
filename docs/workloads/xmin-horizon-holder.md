@@ -156,9 +156,9 @@ xid is reassigned), so an active timeout makes the overnight scenario above effe
 
 The holder needs **no elevated privilege**: just `connect`, `CREATE` (to seed the table), and
 `SELECT`/`txid_current()` (both available to `PUBLIC`). There is **no startup privilege gate** (Decision 5).
-So, unlike `checkpoint-storm` — which requires superuser or `pg_checkpoint` and **will not start** on managed
-PostgreSQL — `xmin-horizon-holder` **runs on RDS, Cloud SQL, Supabase, and Neon** under an ordinary customer
-role. That is the deliberate selling point of this workload.
+So, unlike `checkpoint-storm` — which requires superuser or `pg_checkpoint` and **will not start** where the
+provider does not grant that role — `xmin-horizon-holder` **runs on RDS, Cloud SQL, Supabase, and Neon** under an
+ordinary customer role. That is the deliberate selling point of this workload.
 
 Temper that advantage with the caveat above: those same managed providers are the ones most likely to ship a
 default `idle_in_transaction_session_timeout`, so on a managed instance check that GUC first and watch
