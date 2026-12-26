@@ -19,11 +19,19 @@ the built-in **`pg_checkpoint`** role (PostgreSQL **15+**). noisia checks this a
 (not a probe `CHECKPOINT`); without the privilege it **fails honestly at startup and does not run** — no table
 is created.
 
-This means the workload **does NOT work on managed PostgreSQL** — **RDS, Cloud SQL, Supabase, Neon** — where
-the customer role is neither a superuser nor a `pg_checkpoint` member, and the privilege is not grantable
-without provider cooperation. On those platforms the workload simply will not start. This is the one gate that
-sets `checkpoint-storm` apart from `wal-flood` / `seqscan-storm`, which need no special privilege. Run it on a
-**standalone / on-prem** stand where you control the role.
+On **managed PostgreSQL** the customer role is never a superuser, so everything depends on whether the provider
+exposes `pg_checkpoint`:
+
+- **Amazon RDS** does: `rds_superuser` is a member of `pg_checkpoint` with the `ADMIN` option (see
+  [the AWS documentation](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Appendix.PostgreSQL.CommonDBATasks.Roles.View.html)),
+  so the master user passes the startup check and can `GRANT pg_checkpoint` to another role.
+- **Other providers** (Cloud SQL, Supabase, Neon) — check before planning a demo (PostgreSQL 15+):
+  `SELECT pg_has_role(current_user, 'pg_checkpoint', 'MEMBER');`. If it returns `false` and nobody can grant the
+  role, the workload simply will not start.
+
+This is the one gate that sets `checkpoint-storm` apart from `wal-flood` / `seqscan-storm`, which need no special
+privilege. A **standalone / on-prem** stand where you control the role is still the recommended place to run it:
+there you also have `iostat` and the server log.
 
 **`max_connections` sizing.** The workload opens up to `--jobs` worker connections **+ 1 seed + 1 forcer +
 1 cleanup** — one more than `wal-flood`. At high `--jobs` make sure the target's `max_connections` (and any
@@ -166,5 +174,6 @@ clean valleys) and then `--checkpoint-storm.dirty-pct=5 --checkpoint-storm.rate=
 near-sustained saturation).
 
 > A real correlated sawtooth cannot be reproduced in CI — it is a stand demo verified by hand, and only on a
-> standalone/on-prem instance with the `CHECKPOINT` privilege. Managed PostgreSQL (RDS / Cloud SQL / Supabase /
-> Neon) is out of scope: without superuser or `pg_checkpoint` the workload does not start.
+> standalone/on-prem instance with the `CHECKPOINT` privilege. Managed PostgreSQL is out of scope for the demo:
+> some providers do not grant `pg_checkpoint` (then the workload does not start), and host-level `iostat` is not
+> available.
